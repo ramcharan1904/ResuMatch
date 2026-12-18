@@ -9,6 +9,10 @@ select = ["E", "F", "I", "UP"]
 # The LLM prompt template is natural-language content, not code — wrapping it would
 # make the actual prompt harder to read without any real benefit.
 "app/resume_editor.py" = ["E501"]
+# The two entry points must load .env *before* importing the domain modules, which
+# build their OpenAI clients at import time — so some imports necessarily follow code.
+"app/api.py" = ["E402"]
+"app/main.py" = ["E402"]
 
 [tool.black]
 line-length = 100

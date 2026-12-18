@@ -47,7 +47,7 @@ app/
   resume_template.py       # ResumeTemplate dataclass — styling knobs, decoupled from rendering
   validators.py            # Upload size/type checks, token-limit truncation
   retry.py                 # Exponential-backoff decorator for OpenAI 429s
-  .env                     # Local API keys (never committed)
+.env                       # Local API keys (never committed; outside app/ so Docker never copies it)
 .env.example               # Onboarding template for environment variables
 requirements.txt           # Pinned runtime dependencies
 requirements-dev.txt       # + pytest, pytest-mock, ruff, black (pinned)
@@ -216,9 +216,16 @@ narrower: `keyword_placement.find_keyword_placements` embeds every existing resu
 `resume_scorer.get_embeddings_batch` call, then splits the result back apart by index, and for
 each keyword finds the bullet with the highest cosine similarity. A keyword whose best match clears
 `SIMILARITY_THRESHOLD` (0.3) is annotated with that bullet in the tailoring prompt
-(`"Kubernetes → add to: '...'"`); a keyword below the threshold is passed through with no
-placement guidance, and the LLM decides its placement freely
-— today's behavior, unchanged for that keyword. Everything here is ephemeral and in-memory: no
+(`"Kubernetes → suggested bullet: '...'"`); a keyword below the threshold is passed through with no
+placement guidance, and the LLM adds it to the existing skills section instead.
+
+**Tailoring is truthful by construction.** The `resume_editor` prompt treats a user-selected
+keyword as a skill the candidate has confirmed, and enforces hard rules: never add a number or
+metric absent from the original resume, never add bullets/jobs/achievements, never add any
+keyword beyond the selected set (even if the JD asks for it), and never change names, employers,
+titles or dates. A keyword is woven into its suggested bullet only when that bullet's work
+genuinely fits; otherwise it goes in the skills section. Temperature is 0.2 to favor
+instruction-following over creativity. Everything here is ephemeral and in-memory: no
 vector store, no persistence, nothing written to disk. This is deliberately not a persistent
 RAG/vector-store setup — it exists purely to give the single tailoring LLM call better-informed
 instructions, not to retrieve from a corpus.
@@ -370,15 +377,23 @@ st.session_state["selected_keywords"]          # list[str], multiselect widget s
 **Environment variables** — implemented
 
 ```bash
-# app/.env — never committed
+# .env (repo root) — never committed
 OPENAI_API_KEY=sk-...
 ```
 
-Loaded via `python-dotenv`:
+Loaded via `python-dotenv` at the very top of each entry point (`app/api.py`, `app/main.py`),
+**before** the domain imports — `resume_editor`/`resume_scorer`/`skill_matcher` build their
+OpenAI clients at import time, so the key must already be in the environment or the import
+crashes. Those two files are exempted from ruff's `E402` for exactly this reason:
 ```python
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(Path(__file__).parent.parent / ".env")  # repo root, not cwd-dependent
 ```
+
+`load_dotenv` never overrides a variable that's already set, so a real environment variable
+(e.g. the HF Space Secret, or one set in the OS) always wins over the file. The file lives at
+the repo root rather than in `app/` so the Dockerfile's `COPY app/ ./app/` can never bake it
+into an image; `.dockerignore` also excludes `**/*.env` as a second layer.
 
 On Hugging Face Spaces, `OPENAI_API_KEY` is set as a Space Secret (Settings → Variables and Secrets),
 never hardcoded.
@@ -422,7 +437,7 @@ pinned: false
   `app_port: 8501` is required because HF's Docker Spaces default to routing traffic to port
   7860; without it, the Space would build successfully but be unreachable.
 - `OPENAI_API_KEY` is set under Space Settings → Variables and Secrets; keys are never hardcoded or
-  committed. `app/.env` doesn't exist on the Space at all — `load_dotenv()` no-ops safely when the
+  committed. `.env` doesn't exist on the Space at all — `load_dotenv()` no-ops safely when the
   file is missing, and the secret is already in the container's environment.
 
 ---

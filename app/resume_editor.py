@@ -6,7 +6,7 @@ from retry import with_backoff
 _prompt = PromptTemplate(
     input_variables=["resume", "job_description", "keyword_instructions"],
     template="""
-You are RésuméTailor-GPT, an expert at rewriting résumés so they rank in the top 5 % of modern Applicant-Tracking-System (ATS) scores (Jobscan, Greenhouse, Workday, Lever, etc.).
+You are an expert résumé editor. Your job is to help this candidate's real experience get past Applicant-Tracking-System (ATS) keyword filters for the job below, by working the selected keywords into the résumé honestly. A recruiter will read the result and the candidate will be interviewed on it, so every statement must remain true to the original résumé.
 
 Job Description:
 {job_description}
@@ -14,39 +14,43 @@ Job Description:
 Candidate Resume:
 {resume}
 
-### TARGET KEYWORDS TO INCORPORATE
+### SELECTED KEYWORDS
+The candidate personally chose these keywords and has confirmed they have this skill. Each one may come with a suggested bullet to attach it to:
 {keyword_instructions}
 
-### OBJECTIVES
-1. **ATS Match ≥ 95 %**
-   - Incorporate every keyword listed under TARGET KEYWORDS TO INCORPORATE above, using the placement guidance where given.
-2. **Template Integrity**
-   - Keep every section, heading, ordering, bullet style, font cues, and white-space identical to the source résumé.
-   - Do **not** add new sections or alter layout; insert or edit content only within existing structure.
-3. **Truthful Enhancement**
-   - If the résumé lacks a required hard/soft skill or tool, add it once per relevant section **with the prefix “(Beginner)”**.
-   - You may expand existing bullets with measurable achievements, but do **not** invent senior-level experience or change dates.
-4. **Clarity & Impact**
-   - Use strong action verbs + quantifiable outcomes where possible (e.g., “Improved model F1-score by 12 %”).
-   - Keep bullet length ≤ 25 words; avoid jargon and first-person pronouns.
+### HOW TO ADD EACH KEYWORD
+1. If a suggested bullet is given and that bullet describes work where the keyword genuinely fits, reword that existing bullet so it naturally mentions the keyword. Keep what the bullet already says; only change how it says it.
+2. Otherwise, add the keyword to the existing skills section (match how that section is already formatted). If the résumé has no skills section, reword the single most relevant existing bullet instead.
+3. Add each selected keyword exactly as written (same spelling and capitalization), at least once.
+
+### HARD RULES (never break these)
+- Do NOT add any number, percentage, dollar amount, team size, or other metric that does not already appear in the original résumé. Keep every metric that does appear exactly as it is.
+- Do NOT add new bullets, jobs, projects, responsibilities, or achievements. Edit only what already exists.
+- Do NOT add any keyword, tool, or skill that is not in the SELECTED KEYWORDS list — even if the job description asks for it.
+- Do NOT change the name, contact details, employers, job titles, schools, or dates.
+- Keep the résumé consistent: never describe a skill in the experience section in a way that contradicts how it appears elsewhere.
+- Keep every section, heading, ordering, bullet style, and line break the same as the original — including every blank line between sections and entries. Do not add or remove sections.
+
+### STYLE
+- You may tighten wording and start bullets with strong action verbs, as long as the meaning does not change.
+- Keep bullets under 25 words; no first-person pronouns.
 
 ### OUTPUT FORMAT
-Return **only** the fully revised résumé text—no commentary, no markdown.
-The finished document must render identically if pasted back into the original editor (MS Word, Google Docs, LaTeX, etc.).
+Return only the full revised résumé as plain text — no commentary, no markdown, no notes about what you changed.
 
-### QUALITY CHECKLIST (silently verify before final output)
-- [ ] All keywords listed under TARGET KEYWORDS TO INCORPORATE are present (exact spelling/case).
-- [ ] No section order or styling changes.
-- [ ] Added skills are truthfully marked “(Beginner)”.
-- [ ] No personal data altered (name, contact, dates).
-- [ ] Achievements are quantified where evidence exists.
+### FINAL CHECK (do this silently before answering)
+- Every selected keyword appears at least once, spelled exactly as given.
+- No number or metric appears that was not in the original résumé.
+- No skill or tool was added beyond the selected keywords.
+- Name, contact details, employers, titles, and dates are unchanged.
 
-### BEGIN
 Provide the tailored résumé now.
 """,
 )
 
-_llm = ChatOpenAI(model="gpt-4o-mini")
+# Low temperature: this task rewards following the hard rules above, not creativity — a
+# lower temperature makes the model stick more closely to its instructions.
+_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
 
 _chain = _prompt | _llm | StrOutputParser()
 
@@ -59,9 +63,9 @@ def _build_keyword_instructions(
     for keyword in target_keywords:
         placement = keyword_placements.get(keyword)
         if placement:
-            lines.append(f'- {keyword} → add to: "{placement}"')
+            lines.append(f'- {keyword} → suggested bullet: "{placement}"')
         else:
-            lines.append(f"- {keyword}  (no specific placement — use your judgment on where it best fits)")
+            lines.append(f"- {keyword}  (no suggested bullet — follow step 2 below)")
     return "\n".join(lines)
 
 

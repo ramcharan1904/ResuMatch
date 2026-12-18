@@ -1,5 +1,9 @@
+# Docker matches these from the build-context root only, so plain `*.env` would miss
+# a .env inside a subfolder (e.g. app/.env). The `**/` forms catch every level.
 .env
 *.env
+**/.env
+**/*.env
 !.env.example
 .venv/
 venv/
