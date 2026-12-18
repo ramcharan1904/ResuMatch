@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Tailwind v4 reads design tokens from CSS, not a JS config file. Anything defined here
+   becomes a utility class automatically: --color-brand-600 gives us bg-brand-600,
+   text-brand-600, border-brand-600, and so on. Defining the palette once here is what
+   stops colour values from being copy-pasted across twenty components. */
+@theme {
+  --color-brand-50: oklch(0.97 0.014 254);
+  --color-brand-100: oklch(0.93 0.032 255);
+  --color-brand-200: oklch(0.88 0.059 254);
+  --color-brand-500: oklch(0.62 0.19 259);
+  --color-brand-600: oklch(0.55 0.21 262);
+  --color-brand-700: oklch(0.49 0.2 263);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
