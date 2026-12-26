@@ -1,6 +1,7 @@
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI
+from logging_config import TokenUsageLogger
 from retry import with_backoff
 
 _prompt = PromptTemplate(
@@ -50,7 +51,11 @@ Provide the tailored résumé now.
 
 # Low temperature: this task rewards following the hard rules above, not creativity — a
 # lower temperature makes the model stick more closely to its instructions.
-_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
+_llm = ChatOpenAI(
+    model="gpt-4o-mini",
+    temperature=0.2,
+    callbacks=[TokenUsageLogger("tailor")],  # logs token counts per call (logging_config.py)
+)
 
 _chain = _prompt | _llm | StrOutputParser()
 

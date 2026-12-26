@@ -15,12 +15,14 @@ waste — so the analysis is parked in a server-side session, and the client car
 an opaque id.
 """
 
+import logging
 import os
 import tempfile
 import time
 import uuid
 from pathlib import Path
 from threading import Lock
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -39,9 +41,15 @@ from dotenv import load_dotenv
 # win; .env is only a local-development convenience.
 load_dotenv(Path(__file__).parent.parent / ".env")
 
+# Right after .env is loaded (so LOG_LEVEL / LOG_FILE from it apply) and before the domain
+# imports (so anything they log at import time is already formatted).
+from logging_config import log_stage, request_id_var, setup_logging
+
+setup_logging()
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from job_scraper import extract_job_description
 from keyword_placement import find_keyword_placements
 from pydantic import BaseModel
@@ -51,7 +59,10 @@ from resume_exporter import export_docx
 from resume_parser import extract_experience_section, parse_docx, parse_pdf
 from resume_scorer import get_embedding, score_resume
 from skill_matcher import extract_keywords, match_keywords
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from validators import truncate_to_token_limit, validate_upload
+
+logger = logging.getLogger("api")
 
 RESUME_TOKEN_LIMIT = 6000
 JOB_DESC_TOKEN_LIMIT = 4000
@@ -69,7 +80,108 @@ app.add_middleware(
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
+    # Browsers hide response headers from cross-origin JavaScript unless listed here.
+    expose_headers=["X-Request-ID"],
 )
+
+
+# --------------------------------------------------------------------------------------
+# Logging: request IDs and error responses
+# --------------------------------------------------------------------------------------
+
+
+class RequestIdMiddleware:
+    """Gives every HTTP request a short ID and writes one summary line when it finishes.
+
+    How it works, step by step:
+      1. Make an ID (8 hex characters, e.g. "a1b2c3d4") and store it in request_id_var.
+         From now on every log line written for this request carries `req=a1b2c3d4`.
+      2. Run the app. On the way out, add an `X-Request-ID: a1b2c3d4` response header.
+      3. If the app crashed with an error nobody handled, log the stack trace and send a
+         friendly 500 that still includes the ID — so even the worst failure is findable.
+      4. Log `request method=POST path=/api/tailor status=200 ms=5230`.
+
+    This is a "pure ASGI" middleware (a class with __call__(scope, receive, send)) rather
+    than @app.middleware("http"), because that form can't catch unhandled errors cleanly.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_id = uuid.uuid4().hex[:8]
+        token = request_id_var.set(request_id)
+        start = time.perf_counter()
+        status_code = 500
+        response_started = False
+
+        async def send_with_request_id(message):
+            nonlocal status_code, response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+                status_code = message["status"]
+                headers = [*message.get("headers", []), (b"x-request-id", request_id.encode())]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_request_id)
+        except Exception:
+            logger.exception("unhandled_error path=%s", scope["path"])
+            if response_started:
+                raise  # Too late to send a different response; let the server close it.
+            fallback = JSONResponse(
+                {"detail": "Something went wrong on our side.", "request_id": request_id},
+                status_code=500,
+            )
+            await fallback(scope, receive, send_with_request_id)
+        finally:
+            ms = round((time.perf_counter() - start) * 1000)
+            # Only the path, never the query string or body.
+            logger.info(
+                "request method=%s path=%s status=%d ms=%d",
+                scope["method"],
+                scope["path"],
+                status_code,
+                ms,
+            )
+            request_id_var.reset(token)
+
+
+app.add_middleware(RequestIdMiddleware)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_with_request_id(request, exc):
+    """Every error we raise on purpose (HTTPException) goes through here. Two jobs:
+    log it (4xx = the user's input, WARNING; 5xx = our problem, ERROR), and add
+    `request_id` to the JSON so the UI can show "Error ref: a1b2c3d4".
+
+    The `detail` messages are our own fixed sentences, so logging them is safe — they
+    never contain resume text."""
+    level = logging.WARNING if exc.status_code < 500 else logging.ERROR
+    logger.log(level, "http_error status=%d detail=%r", exc.status_code, exc.detail)
+    return JSONResponse(
+        {"detail": exc.detail, "request_id": request_id_var.get()},
+        status_code=exc.status_code,
+        headers=getattr(exc, "headers", None),
+    )
+
+
+def _score_fields(score: dict) -> dict:
+    """The numbers from a score_resume() result, ready for log_stage fields."""
+    return {
+        "combined": score["combined_score"],
+        "semantic": score["semantic_score"],
+        "keyword": score["keyword_score"],
+        "experience": score["experience_score"],
+        "matched": len(score["matched_keywords"]),
+        "missing": len(score["missing_keywords"]),
+    }
 
 
 # --------------------------------------------------------------------------------------
@@ -159,11 +271,18 @@ def _resolve_job_description(job_url: str, job_text: str) -> tuple[str, str | No
     job_desc = None
 
     if job_url:
+        # Log only the site (e.g. "boards.greenhouse.io"), not the full URL.
+        host = urlparse(job_url).hostname or "invalid-url"
         try:
-            job_desc = extract_job_description(job_url)
+            with log_stage(logger, "scrape", host=host) as stage:
+                job_desc = extract_job_description(job_url)
+                stage["chars"] = len(job_desc) if job_desc else 0
         except Exception:
-            job_desc = None
+            job_desc = None  # log_stage already logged the stack trace
         if job_desc is None:
+            # Not an error we can fix — many job boards block scrapers — but worth seeing
+            # how often it happens, and on which sites.
+            logger.warning("scrape_fallback host=%s has_pasted_text=%s", host, bool(job_text))
             warning = (
                 "Couldn't fetch that job posting URL — falling back to the pasted "
                 "description, if provided."
@@ -208,8 +327,11 @@ async def analyze(
     if not is_valid:
         raise HTTPException(status_code=400, detail=validation_error)
 
+    file_type = os.path.splitext(resume.filename or "")[1].lower()
     try:
-        resume_text = _parse_resume(resume.filename or "", contents)
+        with log_stage(logger, "parse", file_type=file_type, bytes=len(contents)) as stage:
+            resume_text = _parse_resume(resume.filename or "", contents)
+            stage["chars"] = len(resume_text)
     except Exception:
         raise HTTPException(
             status_code=400,
@@ -225,14 +347,34 @@ async def analyze(
 
     resume_text = truncate_to_token_limit(resume_text, RESUME_TOKEN_LIMIT)
     experience_text = extract_experience_section(resume_text)
+    # extract_experience_section returns the WHOLE resume when it can't find an
+    # "Experience" header. That fallback changes the experience score, so it's worth
+    # seeing in the logs (one suspected cause of score drops — see BACKEND_ROADMAP.md §2).
+    logger.info(
+        "resume_sections chars=%d experience_chars=%d experience_header_found=%s",
+        len(resume_text),
+        len(experience_text),
+        experience_text != resume_text,
+    )
 
     job_desc, warning = _resolve_job_description(job_url.strip(), job_text.strip())
     job_desc = truncate_to_token_limit(job_desc, JOB_DESC_TOKEN_LIMIT)
+    logger.info(
+        "job_description source=%s chars=%d",
+        "pasted" if warning or not job_url.strip() else "url",
+        len(job_desc),
+    )
 
     try:
-        jd_embedding = get_embedding(job_desc)
-        jd_keywords = extract_keywords(job_desc)
-        before_score = score_resume(resume_text, experience_text, jd_embedding, jd_keywords)
+        with log_stage(logger, "jd_embedding"):
+            jd_embedding = get_embedding(job_desc)
+        with log_stage(logger, "extract_keywords") as stage:
+            jd_keywords = extract_keywords(job_desc)
+            stage["keywords"] = len(jd_keywords)
+            stage["required"] = sum(k["priority"] == "required" for k in jd_keywords)
+        with log_stage(logger, "score_before") as stage:
+            before_score = score_resume(resume_text, experience_text, jd_embedding, jd_keywords)
+            stage.update(_score_fields(before_score))
     except Exception:
         raise HTTPException(
             status_code=502,
@@ -249,6 +391,9 @@ async def analyze(
             "before_score": before_score,
         }
     )
+    # The /tailor and /export requests that follow get new request IDs. Logging the first
+    # 8 characters of the session links them back to this analyze: search "session=1f9e2a7c".
+    logger.info("session_created session=%s", session_id[:8])
 
     return {
         "session_id": session_id,
@@ -273,22 +418,34 @@ def tailor(request: TailorRequest) -> dict:
         )
 
     session = _get_session(request.session_id)
+    logger.info(
+        "tailor_requested session=%s keywords=%s",
+        request.session_id[:8],
+        request.keywords,  # keyword names come from the job post, not the resume
+    )
 
     try:
-        placements = find_keyword_placements(session["resume_text"], request.keywords)
-        tailored_resume = edit_resume(
-            session["resume_text"],
-            session["job_desc"],
-            request.keywords,
-            placements,
-        )
+        with log_stage(logger, "placement", keywords=len(request.keywords)) as stage:
+            placements = find_keyword_placements(session["resume_text"], request.keywords)
+            # Only the count: the dict's values are resume bullets (PII).
+            stage["placed"] = len(placements)
+        with log_stage(logger, "tailor", chars_in=len(session["resume_text"])) as stage:
+            tailored_resume = edit_resume(
+                session["resume_text"],
+                session["job_desc"],
+                request.keywords,
+                placements,
+            )
+            stage["chars_out"] = len(tailored_resume)
         tailored_experience_text = extract_experience_section(tailored_resume)
-        after_score = score_resume(
-            tailored_resume,
-            tailored_experience_text,
-            session["jd_embedding"],
-            session["jd_keywords"],
-        )
+        with log_stage(logger, "score_after") as stage:
+            after_score = score_resume(
+                tailored_resume,
+                tailored_experience_text,
+                session["jd_embedding"],
+                session["jd_keywords"],
+            )
+            stage.update(_score_fields(after_score))
     except Exception:
         raise HTTPException(
             status_code=502,
@@ -311,6 +468,24 @@ def tailor(request: TailorRequest) -> dict:
     newly_added_keywords = sorted(
         (k for k in after_score["matched_keywords"] if k["keyword"] not in before_matched),
         key=lambda k: k["keyword"],
+    )
+
+    # One line that explains a score change. If the total drops, this shows which signal
+    # dropped, and whether the rewrite LOST keywords the original already matched.
+    after_matched = {k["keyword"] for k in after_score["matched_keywords"]}
+    lost_keywords = sorted(before_matched - after_matched)
+    logger.log(
+        logging.WARNING if after_score["combined_score"] < before_score["combined_score"]
+        else logging.INFO,
+        "score_change combined=%d->%d semantic=%d->%d keyword=%d->%d experience=%d->%d "
+        "added=%s lost=%s experience_header_found_after=%s",
+        before_score["combined_score"], after_score["combined_score"],
+        before_score["semantic_score"], after_score["semantic_score"],
+        before_score["keyword_score"], after_score["keyword_score"],
+        before_score["experience_score"], after_score["experience_score"],
+        [k["keyword"] for k in newly_added_keywords],
+        lost_keywords,
+        tailored_experience_text != tailored_resume,
     )
 
     experience_matched_before, _ = match_keywords(jd_keywords, session["experience_text"])
@@ -353,7 +528,9 @@ def export(request: ExportRequest) -> Response:
         )
 
     try:
-        document_bytes = export_docx(tailored_resume)
+        with log_stage(logger, "export", session=request.session_id[:8]) as stage:
+            document_bytes = export_docx(tailored_resume)
+            stage["bytes"] = len(document_bytes)
     except Exception:
         raise HTTPException(
             status_code=500,

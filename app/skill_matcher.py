@@ -1,7 +1,9 @@
+import warnings
 from typing import Literal
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
+from logging_config import TokenUsageLogger
 from pydantic import BaseModel, Field
 from retry import with_backoff
 
@@ -30,8 +32,16 @@ _prompt = ChatPromptTemplate.from_template(
     "Job Description:\n{job_description}"
 )
 
-_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+# callbacks: logs the token count of every call (see logging_config.TokenUsageLogger).
+_llm = ChatOpenAI(
+    model="gpt-4o-mini", temperature=0, callbacks=[TokenUsageLogger("extract_keywords")]
+)
 _structured_llm = _llm.with_structured_output(KeywordExtraction)
+
+# with_structured_output makes pydantic print a harmless "Pydantic serializer warnings ...
+# Expected `none`" block on every call (a LangChain/pydantic version quirk — the parsed
+# keywords are correct). Hide only that exact warning, so it doesn't bury the real logs.
+warnings.filterwarnings("ignore", message="Pydantic serializer warnings", category=UserWarning)
 
 _chain = _prompt | _structured_llm
 

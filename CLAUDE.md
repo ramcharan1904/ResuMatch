@@ -46,12 +46,14 @@ app/
   resume_exporter.py       # Fixed-template DOCX export from structured fields
   resume_template.py       # ResumeTemplate dataclass — styling knobs, decoupled from rendering
   validators.py            # Upload size/type checks, token-limit truncation
-  retry.py                 # Exponential-backoff decorator for OpenAI 429s
+  retry.py                 # Exponential-backoff decorator for OpenAI 429s (logs each retry)
+  api.py                   # FastAPI backend for the React frontend (/api/analyze, /tailor, /export)
+  logging_config.py        # Log format, request IDs, log_stage() timer, LLM token-usage logging
 .env                       # Local API keys (never committed; outside app/ so Docker never copies it)
 .env.example               # Onboarding template for environment variables
 requirements.txt           # Pinned runtime dependencies
 requirements-dev.txt       # + pytest, pytest-mock, ruff, black (pinned)
-tests/                     # pytest suite — 76 tests, fully mocked, no real API calls
+tests/                     # pytest suite — 82 tests, fully mocked, no real API calls
 .github/workflows/ci.yml   # Lint + test on push/PR
 Dockerfile, .dockerignore  # Container definition
 CLAUDE.md                  # This document
@@ -364,6 +366,35 @@ st.session_state["selected_keywords"]          # list[str], multiselect widget s
   no raw exception or stack trace ever reaches the UI
 - Job description scraping failures (`job_scraper.extract_job_description` returning `None`)
   degrade gracefully to the pasted-text fallback
+
+**Logging** — **implemented** (FastAPI backend; `app/logging_config.py`)
+- Format: `2026-12-25 17:37:01 INFO  req=35ebdeba api: stage=tailor ms=2806 chars_in=407 chars_out=465`.
+  `setup_logging()` runs once at the top of `api.py`; `LOG_LEVEL` (default `INFO`) and optional
+  `LOG_FILE` (rotating, 1 MB × 3, e.g. `logs/resumatch.log`, gitignored) come from the environment.
+- **Request IDs**: `RequestIdMiddleware` gives every request an 8-char ID, stored in a
+  `ContextVar` so it lands on every line of that request (including the threadpool-run `def`
+  routes), returned as the `X-Request-ID` header and as `request_id` in every error JSON body.
+  Unhandled exceptions become a friendly 500 that still carries the ID.
+- **Stages**: each pipeline step runs inside `log_stage(logger, "<stage>", **fields)`, which logs
+  duration + counts on success and `status=failed` + the full stack trace on failure, then
+  re-raises — so the friendly `HTTPException` no longer hides the real error.
+  Stages: `parse`, `scrape`, `jd_embedding`, `extract_keywords`, `score_before`, `placement`,
+  `tailor`, `score_after`, `export`.
+- **Diagnostics**: `resume_sections ... experience_header_found=` (the whole-resume fallback),
+  `session_created session=<8>` / `tailor_requested session=<8>` (links requests of one flow),
+  and after every tailor `score_change combined=a->b semantic=.. keyword=.. experience=..
+  added=[..] lost=[..]` — logged as WARNING when the total drops.
+- **Cost**: `TokenUsageLogger` (a LangChain callback on both `ChatOpenAI` clients) logs
+  `llm_call purpose=... tokens_in=... tokens_out=...`; `retry.with_backoff` logs each 429 retry.
+- **Privacy**: never log resume text, JD text, names, emails or placement bullets — only lengths,
+  counts, scores, durations and keyword names. `tests/test_logging.py` fails if planted resume/JD
+  strings appear in captured logs.
+- **Debugging a failure**: error ref from the UI → search logs for `req=<ref>` → the
+  `stage=... status=failed` line names the module (`tailor` → `resume_editor.py`, `score_*` →
+  `resume_scorer.py`, `extract_keywords` → `skill_matcher.py`, `parse` → `resume_parser.py`,
+  `scrape` → `job_scraper.py`). Logs are in the uvicorn terminal locally and in the Space's
+  **Logs** tab on Hugging Face. Run uvicorn with `--no-access-log` to drop its duplicate
+  request lines. The Streamlit `main.py` prototype is not instrumented.
 
 **Input limits** — **implemented** via `validators.py`
 
