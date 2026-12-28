@@ -1,10 +1,29 @@
 @import "tailwindcss";
 
 /* Tailwind v4 reads design tokens from CSS, not a JS config file. Anything defined here
-   becomes a utility class automatically: --color-brand-600 gives us bg-brand-600,
-   text-brand-600, border-brand-600, and so on. Defining the palette once here is what
-   stops colour values from being copy-pasted across twenty components. */
+   becomes a utility class automatically: --color-accent gives us bg-accent, text-accent,
+   border-accent, and so on. These are the Ink Navy values from docs/design — defining them
+   once here stops hex codes being copy-pasted across every component. */
 @theme {
+  --color-accent: #1e3a6e;       /* buttons, score card, links */
+  --color-cream: #f6f3ee;        /* page background, quiet buttons */
+  --color-soft: #e4eaf4;         /* score-delta panel, picked rows */
+  --color-line: #e3ded4;         /* dividers, unpicked borders */
+  --color-matched: #dae4f5;      /* "already on your resume" */
+  --color-missing: #f8e2be;      /* "missing" (must-have fill) */
+  --color-missing-line: #e0a33a; /* "missing" (nice-to-have outline) */
+  --color-missing-text: #5a3b0a; /* text on missing backgrounds */
+  --color-ink: #1c1c1a;          /* main text */
+  --color-ink-2: #45443f;        /* secondary text */
+  --color-muted: #5e5c55;        /* captions, hints */
+
+  /* Overriding --font-sans changes Tailwind's default font, so every element gets
+     Plus Jakarta Sans without a class. font-display is opt-in for headlines and scores. */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Legacy Stage 1 palette — still used by the old Header/AnalyzeForm/Card components.
+     Delete once the redesign replaces them (workspace step). */
   --color-brand-50: oklch(0.97 0.014 254);
   --color-brand-100: oklch(0.93 0.032 255);
   --color-brand-200: oklch(0.88 0.059 254);
@@ -18,5 +37,35 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-cream text-ink antialiased;
+}
+
+/* Highlighter-pen marks for keywords in job-post text. The uneven border-radius is what
+   makes it look hand-drawn; box-decoration-break keeps the rounded ends on every line
+   when a phrase wraps. */
+.hl {
+  color: #1a1a1a;
+  padding: 0 0.2em;
+  border-radius: 0.4em 0.9em 0.5em 0.8em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Optional fade-in: the mark starts transparent and fills to its colour. "both" keeps the
+   starting state during animation-delay, so staggered marks don't flash in early. */
+.hl-pop {
+  animation: hl-pop 0.7s ease-out both;
+}
+
+@keyframes hl-pop {
+  from {
+    background-color: transparent;
+  }
+}
+
+/* People who set "reduce motion" in their OS see the final colour straight away. */
+@media (prefers-reduced-motion: reduce) {
+  .hl-pop {
+    animation: none;
+  }
 }
