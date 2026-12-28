@@ -1,9 +1,16 @@
 # project/app/main.py
 import os
 import tempfile
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Must run before the domain imports below — see the matching comment in api.py. It used
+# to run further down, after those imports, and only worked because OPENAI_API_KEY also
+# happened to be set in the machine's own environment.
+load_dotenv(Path(__file__).parent.parent / ".env")  # repo-root .env
 
 import streamlit as st
-from dotenv import load_dotenv
 from job_scraper import extract_job_description
 from keyword_placement import find_keyword_placements
 from resume_diff import render_tailored_html
@@ -22,7 +29,6 @@ def _priority_badge(priority: str) -> str:
     return "🔴" if priority == "required" else "🟡"
 
 
-load_dotenv()
 st.set_page_config(layout="wide")
 st.title("AI Resume Tailoring Assistant")
 

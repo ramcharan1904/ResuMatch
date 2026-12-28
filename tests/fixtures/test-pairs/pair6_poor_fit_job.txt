@@ -1,0 +1,13 @@
+Senior Platform Engineer
+Ironbridge Cloud (made-up company)
+
+Requirements
+- 5+ years running production infrastructure
+- Kubernetes and Terraform
+- Deep AWS experience
+- Go or Rust
+- Observability with Prometheus and Grafana
+
+Preferred
+- Kafka
+- PostgreSQL

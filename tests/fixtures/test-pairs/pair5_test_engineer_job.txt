@@ -1,0 +1,14 @@
+Software Development Engineer in Test
+Fernhill Systems (made-up company)
+
+Requirements
+- 2+ years in test automation
+- Playwright or Cypress
+- JavaScript or TypeScript
+- API testing
+- Git
+
+Nice to have
+- Java
+- CI/CD
+- Performance testing with JMeter

@@ -86,14 +86,14 @@ For local development (tests, linting), install the dev extras too:
 pip install -r requirements-dev.txt
 ```
 
-Create `app/.env` from the template and add your API key:
+Create `.env` in the repo root from the template and add your API key:
 
 ```bash
-cp .env.example app/.env
+cp .env.example .env
 ```
 
 ```bash
-# app/.env
+# .env
 OPENAI_API_KEY=sk-...
 ```
 

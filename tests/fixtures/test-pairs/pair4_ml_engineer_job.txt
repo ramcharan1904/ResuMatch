@@ -1,0 +1,17 @@
+AI Engineer
+Lumen Desk (made-up company)
+
+We build AI tools for customer support teams.
+
+Must have
+- Strong Python
+- Production experience with large language models (LLMs)
+- Retrieval-Augmented Generation (RAG)
+- LangChain or LlamaIndex
+- FastAPI or a similar framework
+
+Bonus
+- scikit-learn
+- Docker
+- MLOps
+- Go

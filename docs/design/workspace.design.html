@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ResuMatch workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.hl{color:#1A1A1A;padding:0 .2em;border-radius:.4em .9em .5em .8em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</helmet>
+<div style="background: {{p.cream}}; color: #1C1C1A; font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; display: flex; flex-direction: column">
+
+  <header style="background: #FFFFFF; border-bottom: 1px solid {{p.line}}">
+    <div style="padding: 12px clamp(16px, 3vw, 32px); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px">
+        <a href="LandingV4.dc.html" style="text-decoration: none; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: {{p.accent}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg></span><span>Resu<span style="color: {{p.accent}}">Match</span></span></a>
+        <span style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: {{p.cream}}; font-size: 14px"><span style="font-weight: 700">UX Researcher</span><span style="color: #5E5C55">· Brightpath</span></span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <button type="button" style="border: 0; border-radius: 999px; padding: 11px 16px; background: {{p.cream}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: #1C1C1A">+ New match</button>
+        <span aria-label="Account" role="img" style="width: 40px; height: 40px; border-radius: 999px; background: {{p.match}}; color: {{p.accent}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800">JL</span>
+      </div>
+    </div>
+  </header>
+
+  <nav aria-label="Steps" style="padding: 16px clamp(16px, 3vw, 32px) 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+      <button type="button" onClick="{{s.go}}" style="display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; padding: 8px 18px 8px 8px; background: {{s.bg}}; color: {{s.fg}}; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">
+        <span style="width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 13px; background: {{s.dotBg}}; color: {{s.dotFg}}">{{s.mark}}</span>{{s.label}}
+      </button>
+      <sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 28px; height: 2px; background: {{p.line}}"></span></sc-if>
+    </sc-for>
+  </nav>
+
+  <div style="flex-grow: 1; padding: 16px clamp(16px, 3vw, 32px) 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+    <sc-if value="{{panelOpen}}" hint-placeholder-val="{{ true }}">
+      <aside style="flex: 1 1 260px; max-width: 300px; background: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 800">Your inputs</span><button type="button" onClick="{{togglePanel}}" aria-label="Hide inputs" style="width: 36px; height: 36px; border: 0; border-radius: 999px; background: {{p.cream}}; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #1C1C1A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button></div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5C55">Resume</span>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 16px; background: {{p.cream}}">
+            <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: {{p.match}}; color: {{p.accent}}; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"></path></svg></span>
+            <span style="min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">jordan_lee_resume.pdf</span><span style="font-size: 12px; color: #5E5C55">43 KB</span></span>
+          </div>
+          <button type="button" style="align-self: flex-start; border: 0; background: transparent; padding: 6px 0; font-family: inherit; font-size: 14px; font-weight: 600; color: {{p.accent}}; cursor: pointer; text-decoration: underline">Replace file</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5C55">Job post <span style="font-weight: 500">· pasted</span></span>
+          <p style="margin: 0; padding: 12px; border-radius: 16px; background: {{p.cream}}; font-size: 13px; line-height: 1.55; color: #45443F">We’re looking for a UX Researcher to run usability studies, lead survey design, and turn findings into roadmaps…</p>
+          <button type="button" style="align-self: flex-start; border: 0; background: transparent; padding: 6px 0; font-family: inherit; font-size: 14px; font-weight: 600; color: {{p.accent}}; cursor: pointer; text-decoration: underline">Edit job post</button>
+        </div>
+        <button type="button" style="border: 2px solid {{p.accent}}; border-radius: 999px; padding: 11px 16px; background: #FFFFFF; color: {{p.accent}}; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Re-run match</button>
+      </aside>
+    </sc-if>
+    <sc-if value="{{panelClosed}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{togglePanel}}" aria-label="Show inputs" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #1C1C1A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+    </sc-if>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+      <sc-if value="{{isReport}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <div style="flex: 3 1 420px; min-width: 0; background: {{p.accent}}; color: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+            <div style="display: flex; align-items: flex-end; gap: 16px"><div style="font-family: Fraunces, serif; font-size: 88px; line-height: 0.9">69<span style="font-size: 36px">%</span></div><div style="font-size: 15px; line-height: 1.4; padding-bottom: 6px">Match score<br>Good start, with clear gaps.</div></div>
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <sc-for list="{{subs}}" as="s" hint-placeholder-count="3">
+                <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 40px; gap: 12px; align-items: center; font-size: 14px"><span style="font-weight: 600">{{s.label}}</span><div style="height: 10px; border-radius: 999px; background: rgba(255,255,255,0.25)"><div style="height: 10px; border-radius: 999px; background: #FFFFFF; width: {{s.w}}"></div></div><span style="text-align: right; font-weight: 700">{{s.v}}</span></div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="flex: 2 1 260px; min-width: 0; background: {{p.miss}}; color: {{p.missInk}}; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 8px">
+            <div style="font-size: 15px; font-weight: 700">ATS check</div>
+            <div style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em">Mostly readable</div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5">Your contact line uses icons some systems can’t read. Plain text is safer.</p>
+          </div>
+        </div>
+        <div style="background: #FFFFFF; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px">
+          <div style="font-size: 16px; font-weight: 800">Keywords from the job post</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 24px">
+            <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+              <span style="font-size: 13px; font-weight: 700; color: {{p.accent}}">Already on your resume · 5</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600"><sc-for list="{{matched}}" as="m" hint-placeholder-count="5"><span style="padding: 8px 13px; border-radius: 999px; background: {{p.match}}; color: {{p.accent}}">✓ {{m}}</span></sc-for></div>
+            </div>
+            <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+              <span style="font-size: 13px; font-weight: 700; color: {{p.missInk}}">Missing · 5</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600"><sc-for list="{{missingAll}}" as="m" hint-placeholder-count="5"><span style="padding: 8px 13px; border-radius: 999px; background: {{m.bg}}; color: {{m.fg}}; border: 2px solid {{m.border}}">{{m.label}}</span></sc-for></div>
+              <span style="font-size: 13px; color: #5E5C55">Filled = must-have · Outlined = nice to have</span>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: #FFFFFF; border-radius: 999px; padding: 10px 10px 10px 24px">
+          <span style="font-size: 15px; color: #45443F">Next, choose which gaps to close.</span>
+          <button type="button" onClick="{{goTailor}}" style="border: 0; border-radius: 999px; padding: 14px 22px; background: {{p.accent}}; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Choose what to fix →</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isTailor}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
+            <div style="font-size: 16px; font-weight: 800">The job post</div>
+            <p style="margin: 0; font-family: Fraunces, serif; font-size: 18px; line-height: 1.75">We’re looking for a UX Researcher to run <mark class="hl" style="background-color: {{p.match}}">usability studies</mark>, lead <mark class="hl" style="background-color: {{p.miss}}">survey design</mark>, and turn findings into <mark class="hl" style="background-color: {{p.match}}">roadmaps</mark>. You’ll combine <mark class="hl" style="background-color: {{p.miss}}">mixed methods</mark> with <mark class="hl" style="background-color: {{p.miss}}">quantitative analysis</mark>, share insights with <mark class="hl" style="background-color: {{p.match}}">stakeholders</mark>, and help us grow our <mark class="hl" style="background-color: {{p.miss}}">accessibility testing</mark>. Experience with <mark class="hl" style="background-color: {{p.miss}}">Dovetail</mark> and <mark class="hl" style="background-color: {{p.match}}">Figma</mark> is a plus.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #45443F"><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: {{p.match}}"></span>On your resume</span><span style="display: flex; gap: 6px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: {{p.miss}}"></span>Missing</span></div>
+          </div>
+          <div style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 12px">
+            <div style="font-size: 16px; font-weight: 800">Pick the gaps to close</div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #45443F">Only pick skills you really have. We’ll work them into your existing bullets.</p>
+            <sc-for list="{{pickRows}}" as="r" hint-placeholder-count="5">
+              <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="display: flex; gap: 12px; align-items: center; text-align: left; border: 2px solid {{r.border}}; border-radius: 18px; padding: 12px 14px; background: {{r.bg}}; font-family: inherit; cursor: pointer; color: #1C1C1A">
+                <span style="width: 24px; height: 24px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: {{r.boxBg}}; border: 2px solid {{r.boxBorder}}; color: #FFFFFF; font-size: 14px; font-weight: 800">{{r.tick}}</span>
+                <span style="flex-grow: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 700">{{r.label}}</span><span style="display: block; font-size: 13px; color: #5E5C55; margin-top: 2px">Fits in: {{r.where}}</span></span>
+                <span style="flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: {{r.tagBg}}; color: {{r.tagFg}}">{{r.tag}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: #FFFFFF; border-radius: 999px; padding: 10px 10px 10px 24px">
+          <span style="font-size: 15px; color: #45443F"><b style="color: #1C1C1A">{{pickedText}}</b> · estimated score {{scoreNow}}%</span>
+          <span style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{goReport}}" style="border: 0; border-radius: 999px; padding: 14px 20px; background: {{p.cream}}; color: #1C1C1A; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Back</button>
+            <button type="button" onClick="{{goReview}}" style="border: 0; border-radius: 999px; padding: 14px 22px; background: {{p.accent}}; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Tailor my resume →</button>
+          </span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isReview}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 3 1 420px; min-width: 0; background: #FFFFFF; border-radius: 28px; padding: 32px 36px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
+              <span style="font-size: 16px; font-weight: 800">Your tailored resume</span>
+              <button type="button" onClick="{{toggleChanges}}" style="display: flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; padding: 8px 14px 8px 8px; background: {{p.cream}}; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: #1C1C1A"><span style="width: 40px; height: 24px; border-radius: 999px; background: {{switchBg}}; display: flex; align-items: center; padding: 3px; box-sizing: border-box; justify-content: {{switchAlign}}"><span style="width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF"></span></span>Show changes</button>
+            </div>
+            <div style="border-top: 1px solid {{p.line}}; padding-top: 16px; display: flex; flex-direction: column; gap: 2px">
+              <div style="font-size: 22px; font-weight: 800">Jordan Lee</div>
+              <div style="font-size: 14px; color: #45443F">UX Researcher · Austin, TX · jordan@email.com</div>
+            </div>
+            <div style="font-size: 13px; font-weight: 800; letter-spacing: 0.06em; color: {{p.accent}}; margin-top: 6px">EXPERIENCE</div>
+            <div style="font-size: 15px; font-weight: 700">Senior UX Researcher · Brightpath</div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{bullets}}" as="b" hint-placeholder-count="5">
+                <div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 14px; background: {{b.rowBg}}">
+                  <span aria-hidden="true" style="padding-top: 1px">•</span>
+                  <span style="flex-grow: 1; min-width: 0; font-size: 15px; line-height: 1.55; color: #2E2D29">
+                    <sc-if value="{{b.tailored}}" hint-placeholder-val="{{ true }}">{{b.pre}}<mark style="background-color: {{b.markBg}}; color: inherit; padding: 0 3px; border-radius: 4px">{{b.add}}</mark>{{b.post}}</sc-if>
+                    <sc-if value="{{b.plain}}" hint-placeholder-val="{{ false }}">{{b.orig}}</sc-if>
+                  </span>
+                  <sc-if value="{{b.changed}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{b.toggle}}" style="flex-shrink: 0; border: 0; border-radius: 999px; padding: 6px 12px; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: {{p.accent}}">{{b.action}}</button></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <div style="background: {{p.soft}}; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; align-items: center; gap: 12px"><span style="font-family: Fraunces, serif; font-size: 40px; color: #5E5C55">69</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{p.accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span style="font-family: Fraunces, serif; font-size: 54px; color: {{p.accent}}">{{scoreNow}}%</span></div>
+              <sc-for list="{{deltas}}" as="d" hint-placeholder-count="3">
+                <div style="display: flex; justify-content: space-between; align-items: center; background: #FFFFFF; border-radius: 16px; padding: 12px 14px; font-size: 14px"><span style="font-weight: 600">{{d.label}}</span><span style="display: flex; gap: 8px; align-items: center"><span style="color: #5E5C55">{{d.from}} → {{d.to}}</span><span style="padding: 3px 9px; border-radius: 999px; background: {{p.match}}; color: {{p.accent}}; font-weight: 800; font-size: 12px">{{d.change}}</span></span></div>
+              </sc-for>
+              <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #45443F">{{changeSummary}}</p>
+            </div>
+            <button type="button" style="border: 0; border-radius: 999px; padding: 16px 22px; background: {{p.accent}}; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Download .docx</button>
+            <button type="button" onClick="{{goTailor}}" style="border: 0; border-radius: 999px; padding: 14px 22px; background: #FFFFFF; color: #1C1C1A; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">← Change keywords</button>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["Ink Navy","Deep Teal"],"default":"Ink Navy"},"step":{"editor":"enum","options":["report","tailor","review"],"default":"report"},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const P = {
+      'Ink Navy':  { accent: '#1E3A6E', cream: '#F6F3EE', soft: '#E4EAF4', line: '#E3DED4', match: '#DAE4F5', miss: '#F8E2BE', missLine: '#E0A33A', missInk: '#5A3B0A' },
+      'Deep Teal': { accent: '#17606A', cream: '#F4F3EE', soft: '#DDEDEB', line: '#E0E0D8', match: '#D3EAE7', miss: '#F6E4B8', missLine: '#D9A92E', missInk: '#5A430A' }
+    };
+    const p = P[this.props.palette] || P['Ink Navy'];
+    const step = st.step || this.props.step || 'report';
+    const panelOpen = st.panelOpen !== false;
+    const picked = st.picked || { survey: true, mixed: true, dovetail: true };
+    const undone = st.undone || {};
+    const showChanges = st.showChanges !== false;
+    const go = (s) => () => this.setState({ step: s });
+
+    const order = ['report', 'tailor', 'review'];
+    const labels = { report: 'Report', tailor: 'Tailor', review: 'Review & download' };
+    const at = order.indexOf(step);
+    const steps = order.map((s, i) => ({
+      label: labels[s], go: go(s), arrow: i < 2,
+      mark: i < at ? '✓' : String(i + 1),
+      bg: i === at ? '#FFFFFF' : 'transparent', fg: i <= at ? '#1C1C1A' : '#5E5C55',
+      dotBg: i <= at ? p.accent : p.line, dotFg: i <= at ? '#FFFFFF' : '#45443F'
+    }));
+
+    const kws = [
+      { id: 'survey', label: 'Survey design', must: true, where: 'Brightpath, bullet 1' },
+      { id: 'mixed', label: 'Mixed methods', must: true, where: 'Brightpath, bullet 2' },
+      { id: 'quant', label: 'Quantitative analysis', must: true, where: 'Brightpath, bullet 3' },
+      { id: 'dovetail', label: 'Dovetail', must: false, where: 'Brightpath, bullet 4' },
+      { id: 'a11y', label: 'Accessibility testing', must: false, where: 'Brightpath, bullet 5' }
+    ];
+    const active = (id) => !!picked[id] && !undone[id];
+    const pickRows = kws.map((k) => {
+      const on = !!picked[k.id];
+      return { label: k.label, where: k.where, on: on ? 'true' : 'false', tick: on ? '✓' : '',
+        tag: k.must ? 'Must-have' : 'Nice to have', tagBg: k.must ? p.miss : p.cream, tagFg: k.must ? p.missInk : '#45443F',
+        bg: on ? p.soft : '#FFFFFF', border: on ? p.accent : p.line, boxBg: on ? p.accent : '#FFFFFF', boxBorder: on ? p.accent : '#B9B5AC',
+        pick: () => this.setState({ picked: { ...picked, [k.id]: !on }, undone: { ...undone, [k.id]: false } }) };
+    });
+    const missingAll = kws.map((k) => ({ label: k.label, bg: k.must ? p.miss : '#FFFFFF', fg: p.missInk, border: k.must ? p.miss : p.missLine }));
+
+    const mustOn = kws.filter((k) => k.must && active(k.id)).length;
+    const niceOn = kws.filter((k) => !k.must && active(k.id)).length;
+    const scoreNow = 69 + mustOn * 6 + niceOn * 3;
+    const kc = 46 + mustOn * 9 + niceOn * 5;
+    const ex = 31 + mustOn * 7 + niceOn * 4;
+    const sign = (a, b) => (b - a >= 0 ? '+' : '−') + Math.abs(b - a);
+    const deltas = [
+      { label: 'Keyword coverage', from: '46', to: String(kc), change: sign(46, kc) },
+      { label: 'Experience match', from: '31', to: String(ex), change: sign(31, ex) },
+      { label: 'Overall fit', from: '98', to: '98', change: '±0' }
+    ];
+    const nPicked = kws.filter((k) => picked[k.id]).length;
+    const nActive = mustOn + niceOn;
+
+    const B = [
+      { id: 'survey', orig: 'Ran user surveys for the onboarding team, reaching 2,400 users.', pre: 'Led ', add: 'survey design', post: ' for onboarding, reaching 2,400 users.' },
+      { id: 'mixed', orig: 'Combined interviews and analytics to explain sign-up drop-off.', pre: 'Used ', add: 'mixed methods', post: ' (interviews and analytics) to explain sign-up drop-off.' },
+      { id: 'quant', orig: 'Built dashboards to track research findings over time.', pre: 'Built dashboards and ran ', add: 'quantitative analysis', post: ' to track findings over time.' },
+      { id: 'dovetail', orig: 'Shared insights with stakeholders in monthly reviews.', pre: 'Shared insights with stakeholders in monthly reviews', add: ', tagging clips in Dovetail', post: '.' },
+      { id: 'a11y', orig: 'Ran 30+ usability studies across web and mobile.', pre: 'Ran 30+ usability studies across web and mobile', add: ', including accessibility testing', post: '.' }
+    ];
+    const bullets = B.map((b) => {
+      const isPicked = !!picked[b.id];
+      const on = isPicked && !undone[b.id];
+      return { ...b, tailored: on, plain: !on, changed: isPicked, action: on ? 'Undo' : 'Restore',
+        markBg: showChanges ? p.match : 'transparent', rowBg: on && showChanges ? p.cream : 'transparent',
+        toggle: () => this.setState({ undone: { ...undone, [b.id]: on } }) };
+    });
+
+    return {
+      p, steps, pickRows, missingAll, bullets, deltas,
+      subs: [ { label: 'Overall fit', v: '98', w: '98%' }, { label: 'Keyword coverage', v: '46', w: '46%' }, { label: 'Experience match', v: '31', w: '31%' } ],
+      matched: ['Usability studies', 'Roadmaps', 'Stakeholders', 'Interviews', 'Figma'],
+      isReport: step === 'report', isTailor: step === 'tailor', isReview: step === 'review',
+      goReport: go('report'), goTailor: go('tailor'), goReview: go('review'),
+      panelOpen, panelClosed: !panelOpen, togglePanel: () => this.setState({ panelOpen: !panelOpen }),
+      pickedText: nPicked === 1 ? '1 keyword picked' : nPicked + ' keywords picked',
+      scoreNow,
+      changeSummary: nActive + (nActive === 1 ? ' change' : ' changes') + ' applied. Undo any that aren’t true to you before you download.',
+      switchBg: showChanges ? p.accent : '#C9C6BE', switchAlign: showChanges ? 'flex-end' : 'flex-start',
+      toggleChanges: () => this.setState({ showChanges: !showChanges })
+    };
+  }
+}
+</script>
+</body>
+</html>
