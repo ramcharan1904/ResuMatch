@@ -31,3 +31,5 @@ logs/
 
 # Local-only Claude notes (personal, not shared with the team)
 CLAUDE.local.md
+
+tests/private/

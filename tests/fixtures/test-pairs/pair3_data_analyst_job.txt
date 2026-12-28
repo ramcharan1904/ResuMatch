@@ -1,0 +1,14 @@
+Data Analyst
+Meridian Supply Group (made-up company)
+
+Requirements
+- 3+ years of experience as a data analyst
+- Advanced SQL
+- Experience with PowerBI or Tableau
+- Working knowledge of R
+- Python for data analysis
+
+Preferred
+- Snowflake
+- dbt
+- A/B testing
